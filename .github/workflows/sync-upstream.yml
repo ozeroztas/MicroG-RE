@@ -1,6 +1,9 @@
 name: Sync upstream
 
 on:
+  schedule:
+    - cron: '0 3 * * 0'
+      timezone: 'Europe/Istanbul'
   workflow_dispatch:
 
 permissions:
