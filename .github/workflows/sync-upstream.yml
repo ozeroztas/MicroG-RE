@@ -19,13 +19,17 @@ jobs:
         with:
           fetch-depth: 0
           ref: main
-          token: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
           persist-credentials: false
 
       - name: Sync MicroG RE
         env:
           GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::UPSTREAM_SYNC_TOKEN secret is missing or empty."
+            exit 1
+          fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
