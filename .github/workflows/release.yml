@@ -46,6 +46,30 @@ jobs:
               echo "Matcher configured: ${NAME:?}"
             fi
           done
+      - name: "Normalize apostrophes in French Android resources"
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("play-services-core/src/main/res/values-fr-rFR/strings.xml")
+          text = path.read_text(encoding="utf-8")
+
+          # Android string resources require apostrophes to be escaped unless
+          # the complete value is quoted. Escape only unescaped apostrophes inside string elements.
+          pattern = re.compile(r'(<string\\b[^>]*>)(.*?)(</string>)', re.DOTALL)
+
+          def fix(match):
+              value = re.sub(r"(?<!\\\\)'", r"\\\\'", match.group(2))
+              return match.group(1) + value + match.group(3)
+
+          fixed = pattern.sub(fix, text)
+          if fixed != text:
+              path.write_text(fixed, encoding="utf-8")
+              print("Escaped unescaped apostrophes in French Android strings.")
+          else:
+              print("French Android strings already normalized.")
+          PY
       - name: "Execute Gradle build"
         run: "./gradlew --no-daemon clean :play-services-core:assembleDefaultRelease"
 
