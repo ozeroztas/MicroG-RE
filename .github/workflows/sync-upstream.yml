@@ -1,6 +1,9 @@
 name: Sync upstream
 
 on:
+  push:
+    branches:
+      - crowdin
   schedule:
     - cron: '43 17 * * 6'
       timezone: 'Europe/Istanbul'
