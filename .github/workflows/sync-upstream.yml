@@ -28,6 +28,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
         run: |
+          set -e
+
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::UPSTREAM_SYNC_TOKEN secret is missing or empty."
             exit 1
@@ -40,7 +42,22 @@ jobs:
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/ozeroztas/MicroG-RE.git"
 
           git fetch upstream --tags
-          git merge upstream/main --no-edit
+
+          # Keep the fork-specific back-merge workflow when upstream changes the same file.
+          if ! git merge upstream/main --no-edit; then
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            if [ "$conflicts" = ".github/workflows/back_merge.yml" ]; then
+              echo "Resolving the known fork-specific workflow conflict by retaining our version."
+              git checkout --ours -- .github/workflows/back_merge.yml
+              git add .github/workflows/back_merge.yml
+              git commit --no-edit
+            else
+              echo "::error::Unexpected upstream merge conflict(s):"
+              printf '%s\n' "$conflicts"
+              git merge --abort
+              exit 1
+            fi
+          fi
 
           git push origin main
           git push origin --tags
